@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DeskWise — Smart IT Helpdesk</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="styledesk.css"
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F0F3EF;
+    --panel:#FFFFFF;
+    --border:#DCE6DA;
+    --text:#1B2A2E;
+    --text-dim:#66807A;
+    --brand:#0F8B8D;
+    --brand-dim:#DFF2F1;
+    --accent2:#7C5CFF;
+    --accent2-dim:#EDE8FF;
+    --crit:#E4483C; --crit-bg:#FDECEA;
+    --high:#F2924B; --high-bg:#FEF1E7;
+    --med:#D9A400;  --med-bg:#FBF3DC;
+    --low:#3FA772;  --low-bg:#E9F7EF;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;background:linear-gradient(160deg,#F0F3EF 0%,#E7F1EF 45%,#EDEAFA 100%);color:var(--text);font-family:'Inter',sans-serif;}
+  h1,h2,h3{font-family:'Sora',sans-serif;margin:0;}
+  #app{display:flex;min-height:100vh;}
+
+  #side{
+    width:260px;flex:none;background:var(--panel);border-right:1px solid var(--border);
+    padding:22px 18px;display:flex;flex-direction:column;gap:22px;position:sticky;top:0;height:100vh;overflow-y:auto;
+  }
+  .brand-row{display:flex;align-items:center;gap:9px;}
+  .brand-mark{width:28px;height:28px;border-radius:8px;background:var(--brand);display:flex;align-items:center;justify-content:center;color:#fff;font-family:'Sora',sans-serif;font-weight:800;font-size:14px;}
+  .brand-row h1{font-size:17px;}
+
+  .filter-block label.title{font-size:11px;font-weight:700;letter-spacing:0.6px;color:var(--text-dim);text-transform:uppercase;display:block;margin-bottom:8px;}
+  #searchInput{width:100%;padding:9px 11px;border:1px solid var(--border);border-radius:8px;font-size:13px;font-family:inherit;outline:none;}
+  #searchInput:focus{border-color:var(--brand);}
+
+  .check-row{display:flex;align-items:center;gap:8px;font-size:13px;padding:5px 0;cursor:pointer;user-select:none;color:var(--text);}
+  .check-row input{accent-color:var(--brand);width:15px;height:15px;}
+  .swatch{width:9px;height:9px;border-radius:3px;flex:none;}
+
+  #clearFilters{font-size:12px;color:var(--brand);background:none;border:none;cursor:pointer;padding:0;text-align:left;font-weight:600;}
+
+  .stat-card{background:var(--brand-dim);border-radius:10px;padding:12px 14px;}
+  .stat-card .n{font-family:'Sora',sans-serif;font-size:22px;font-weight:800;color:var(--brand);}
+  .stat-card .l{font-size:11.5px;color:var(--text-dim);}
+
+  #main{flex:1;padding:26px 30px;min-width:0;}
+  #headerRow{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:16px;margin-bottom:20px;}
+  #headerRow h2{font-size:22px;}
+  #headerRow p{margin:4px 0 0;color:var(--text-dim);font-size:13px;}
+
+  #statsRow{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:22px;}
+  .kpi{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:14px 16px;}
+  .kpi .val{font-family:'Sora',sans-serif;font-size:24px;font-weight:800;}
+  .kpi .lab{font-size:12px;color:var(--text-dim);margin-top:2px;}
+
+  #newTicketBtn{
+    background:var(--brand);color:#fff;border:none;padding:11px 18px;border-radius:9px;
+    font-weight:600;font-size:13.5px;cursor:pointer;font-family:'Inter',sans-serif;
+  }
+  #newTicketBtn:hover{background:#3f4de0;}
+
+  #board{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;align-items:start;}
+  .col{background:#E3EDE6;border-radius:14px;padding:12px;min-height:200px;}
+  .col-head{display:flex;justify-content:space-between;align-items:center;padding:2px 6px 10px;}
+  .col-head h3{font-size:13px;text-transform:uppercase;letter-spacing:0.5px;color:var(--text-dim);}
+  .col-count{background:var(--panel);border-radius:20px;padding:2px 9px;font-size:11.5px;font-weight:700;color:var(--text-dim);}
+  .col-drop{min-height:60px;transition:background 0.15s;border-radius:10px;}
+  .col-drop.dragover{background:#D3E9E6;}
+  .col-empty{font-size:12px;color:var(--text-dim);text-align:center;padding:18px 6px;}
+
+  .ticket{
+    background:var(--panel);border:1px solid var(--border);border-radius:11px;padding:12px 13px;margin-bottom:10px;
+    cursor:grab;transition:box-shadow 0.15s, transform 0.1s;
+  }
+  .ticket:hover{box-shadow:0 4px 14px rgba(20,25,60,0.08);}
+  .ticket.dragging{opacity:0.4;}
+  .ticket.sla-breach{border-color:var(--crit);}
+  .ticket .tid{font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--text-dim);}
+  .ticket .ttitle{font-size:13.5px;font-weight:600;margin:4px 0 8px;line-height:1.35;}
+  .tags{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;}
+  .tag{font-size:10.5px;font-weight:700;padding:3px 8px;border-radius:20px;letter-spacing:0.2px;}
+  .tag.cat{background:var(--brand-dim);color:var(--brand);}
+  .tag.crit{background:var(--crit-bg);color:var(--crit);}
+  .tag.high{background:var(--high-bg);color:var(--high);}
+  .tag.medium{background:var(--med-bg);color:var(--med);}
+  .tag.low{background:var(--low-bg);color:var(--low);}
+  .ticket .meta{display:flex;justify-content:space-between;font-size:11px;color:var(--text-dim);margin-bottom:8px;}
+  .progress-wrap{background:#EDF2EC;border-radius:20px;height:6px;overflow:hidden;}
+  .progress-wrap .progress-fill{height:100%;border-radius:20px;background:var(--brand);transition:width 0.25s;}
+  .progress-label{display:flex;justify-content:space-between;font-size:10.5px;color:var(--text-dim);margin-top:4px;}
+
+  #overallProgress{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin-bottom:18px;}
+  #overallProgress .head{display:flex;justify-content:space-between;font-size:12.5px;font-weight:600;margin-bottom:8px;}
+  #overallProgress .head span.pct{color:var(--brand);font-family:'Sora',sans-serif;font-weight:800;}
+  #overallProgress .bar{background:#EDF2EC;border-radius:20px;height:10px;overflow:hidden;}
+  #overallProgress .bar .fill{height:100%;background:linear-gradient(90deg,var(--brand),var(--accent2));border-radius:20px;transition:width 0.3s;}
+
+  .overlay{position:fixed;inset:0;background:rgba(20,25,45,0.45);display:none;align-items:center;justify-content:center;z-index:1000;padding:20px;}
+  .overlay.show{display:flex;}
+  .modal{background:var(--panel);border-radius:16px;width:100%;max-width:560px;max-height:88vh;overflow-y:auto;padding:24px 26px;}
+  .modal h2{font-size:18px;margin-bottom:4px;}
+  .modal .sub{font-size:12.5px;color:var(--text-dim);margin-bottom:18px;}
+  .field{margin-bottom:14px;}
+  .field label{display:block;font-size:12px;font-weight:600;margin-bottom:6px;color:var(--text);}
+  .field input, .field textarea, .field select{
+    width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:9px;font-family:inherit;font-size:13.5px;outline:none;resize:vertical;
+  }
+  .field input:focus, .field textarea:focus, .field select:focus{border-color:var(--brand);}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+
+  #triageBox{
+    background:var(--brand-dim);border:1px dashed #C7CCFA;border-radius:10px;padding:11px 13px;margin:2px 0 16px;
+    font-size:12.5px;color:#31379E;display:none;
+  }
+  #triageBox.show{display:block;}
+  #triageBox .lead{font-weight:700;font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:0.8px;text-transform:uppercase;color:var(--brand);margin-bottom:6px;}
+  #triageBox .chips{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;}
+
+  .modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:6px;}
+  .btn-ghost{background:none;border:1px solid var(--border);color:var(--text);padding:9px 16px;border-radius:9px;font-size:13px;font-weight:600;cursor:pointer;}
+  .btn-danger{background:none;border:1px solid var(--crit);color:var(--crit);padding:9px 16px;border-radius:9px;font-size:13px;font-weight:600;cursor:pointer;}
+  .btn-primary{background:var(--brand);border:none;color:#fff;padding:9px 18px;border-radius:9px;font-size:13px;font-weight:600;cursor:pointer;}
+  .btn-primary:disabled{opacity:0.5;cursor:not-allowed;}
+
+  #detailModal .row-detail{display:flex;justify-content:space-between;gap:10px;margin-bottom:14px;flex-wrap:wrap;}
+  #detailModal .desc-box{background:#F7F8FC;border-radius:9px;padding:11px 13px;font-size:13px;line-height:1.5;margin-bottom:14px;}
+  .notes{border-top:1px solid var(--border);margin-top:14px;padding-top:14px;}
+  .note{background:#F7F8FC;border-radius:9px;padding:9px 11px;font-size:12.5px;margin-bottom:8px;}
+  .note .who{font-weight:700;font-size:11.5px;color:var(--brand);}
+  .note .when{color:var(--text-dim);font-size:10.5px;margin-left:6px;font-family:'JetBrains Mono',monospace;}
+  #noteInput{width:100%;padding:9px 11px;border:1px solid var(--border);border-radius:9px;font-family:inherit;font-size:13px;resize:vertical;margin-bottom:8px;}
+  .sla-flag{font-size:11px;font-weight:700;color:var(--crit);background:var(--crit-bg);padding:3px 9px;border-radius:20px;}
+
+  @media (max-width: 980px){
+    #board{grid-template-columns:1fr 1fr;}
+    #statsRow{grid-template-columns:repeat(2,1fr);}
+  }
+  @media (max-width: 620px){
+    #side{display:none;}
+    #board{grid-template-columns:1fr;}
+  }
+
+  #loginScreen{
+    min-height:100vh;display:flex;align-items:center;justify-content:center;
+    background:radial-gradient(circle at 30% 20%, #DFF2F1 0%, #EDEAFA 60%, var(--bg) 100%);
+    padding:20px;
+  }
+  .login-card{
+    background:var(--panel);border:1px solid var(--border);border-radius:18px;
+    width:100%;max-width:380px;padding:32px 30px;box-shadow:0 20px 50px rgba(30,35,80,0.08);
+  }
+  .login-brand{display:flex;align-items:center;gap:10px;margin-bottom:22px;}
+  .login-brand h1{font-size:19px;}
+  .login-card h2{font-size:17px;margin-bottom:4px;}
+  .login-card .sub{font-size:12.5px;color:var(--text-dim);margin-bottom:20px;}
+  .login-card .field{margin-bottom:14px;}
+  #loginError{
+    font-size:12px;color:var(--crit);background:var(--crit-bg);border-radius:8px;
+    padding:8px 10px;margin-bottom:14px;display:none;
+  }
+  #loginError.show{display:block;}
+  #loginBtn{
+    width:100%;background:var(--brand);color:#fff;border:none;padding:11px;border-radius:9px;
+    font-weight:600;font-size:13.5px;cursor:pointer;margin-top:4px;
+  }
+  #loginBtn:hover{background:#3f4de0;}
+  .demo-hint{
+    margin-top:16px;padding-top:14px;border-top:1px solid var(--border);
+    font-size:11.5px;color:var(--text-dim);line-height:1.6;
+  }
+  .demo-hint b{color:var(--text);font-family:'JetBrains Mono',monospace;font-size:11px;}
+  .demo-fill{color:var(--brand);cursor:pointer;font-weight:600;text-decoration:underline;}
+
+  .app-hidden{display:none !important;}
+
+  #userChip{
+    display:flex;align-items:center;justify-content:space-between;gap:8px;
+    background:var(--brand-dim);border-radius:10px;padding:9px 11px;font-size:12px;
+  }
+  #userChip .u-name{font-weight:700;color:var(--text);}
+  #userChip .u-role{color:var(--text-dim);font-size:10.5px;}
+  #logoutBtn{background:none;border:none;color:var(--brand);font-size:11.5px;font-weight:700;cursor:pointer;padding:0;}
+
+  .toast{
+    position:fixed;bottom:22px;right:22px;background:var(--text);color:#fff;padding:11px 18px;
+    border-radius:10px;font-size:13px;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,0.2);
+    z-index:2000;opacity:0;transform:translateY(10px);transition:opacity 0.2s, transform 0.2s;
+  }
+  .toast.show{opacity:1;transform:translateY(0);}
+</style>
+</head>
+<body>
+
+<div id="loginScreen">
+  <div class="login-card">
+    <div class="login-brand"><div class="brand-mark">D</div><h1>DeskWise</h1></div>
+    <h2>Sign in</h2>
+    <div class="sub">Log in to view and manage IT support tickets.</div>
+
+    <div id="loginError"></div>
+
+    <div class="field"><label>Email</label><input id="loginEmail" placeholder="you@company.com" /></div>
+    <div class="field"><label>Password</label><input id="loginPassword" type="password" placeholder="••••••••" /></div>
+
+    <button id="loginBtn">Sign in</button>
+
+    <div class="demo-hint">
+      Demo credentials — <span class="demo-fill" id="fillAgent">agent@deskwise.com</span> or
+      <span class="demo-fill" id="fillAdmin">admin@deskwise.com</span><br/>
+      Password for both: <b>demo123</b>
+    </div>
+  </div>
+</div>
+
+<div id="app" class="app-hidden">
+  <aside id="side">
+    <div class="brand-row"><div class="brand-mark">D</div><h1>DeskWise</h1></div>
+
+    <div id="userChip">
+      <div>
+        <div class="u-name" id="userChipName">—</div>
+        <div class="u-role" id="userChipRole">—</div>
+      </div>
+      <button id="logoutBtn">Log out</button>
+    </div>
+
+    <div class="filter-block">
+      <label class="title">Search</label>
+      <input id="searchInput" placeholder="Ticket, requester, ID…" />
+    </div>
+
+    <div class="filter-block" id="categoryFilterBlock">
+      <label class="title">Category</label>
+    </div>
+
+    <div class="filter-block" id="priorityFilterBlock">
+      <label class="title">Priority</label>
+    </div>
+
+    <button id="clearFilters">Clear filters</button>
+
+    <div class="stat-card">
+      <div class="n" id="slaBreachCount">0</div>
+      <div class="l">tickets past 24h SLA</div>
+    </div>
+  </aside>
+
+  <main id="main">
+    <div id="headerRow">
+      <div>
+        <h2>IT Support Desk</h2>
+        <p>Tickets are auto-triaged on submit — category and priority are suggested, agents can override.</p>
+      </div>
+      <button id="newTicketBtn">+ New ticket</button>
+    </div>
+
+    <div id="statsRow">
+      <div class="kpi"><div class="val" id="kpiTotal">0</div><div class="lab">Total tickets</div></div>
+      <div class="kpi"><div class="val" id="kpiOpen">0</div><div class="lab">Open</div></div>
+      <div class="kpi"><div class="val" id="kpiProgress">0</div><div class="lab">In progress</div></div>
+      <div class="kpi"><div class="val" id="kpiAvgRes">—</div><div class="lab">Avg. resolution time</div></div>
+    </div>
+
+    <div id="overallProgress">
+      <div class="head"><span>Overall resolution progress</span><span class="pct" id="overallPct">0%</span></div>
+      <div class="bar"><div class="fill" id="overallFill" style="width:0%;"></div></div>
+    </div>
+
+    <div id="board"></div>
+  </main>
+</div>
+
+<div class="overlay" id="newOverlay">
+  <div class="modal">
+    <h2>Log a new ticket</h2>
+    <div class="sub">Describe the issue — DeskWise will suggest a category and priority as you type.</div>
+
+    <div class="row2">
+      <div class="field"><label>Requester name</label><input id="fRequester" placeholder="e.g. Aditi Sharma" /></div>
+      <div class="field"><label>Phone number</label><input id="fPhone" type="tel" placeholder="e.g. 98765 43210" /></div>
+    </div>
+    <div class="field"><label>Ticket title</label><input id="fTitle" placeholder="Short summary of the issue" /></div>
+    <div class="field"><label>Description</label><textarea id="fDesc" rows="4" placeholder="e.g. My laptop screen is flickering and the VPN keeps disconnecting, this is blocking my work..."></textarea></div>
+
+    <div id="triageBox">
+      <div class="lead">⚡ Smart triage</div>
+      <div id="triageText">Start typing to see the suggested category and priority.</div>
+      <div class="chips" id="triageChips"></div>
+    </div>
+
+    <div class="row2">
+      <div class="field"><label>Category (override)</label>
+        <select id="fCategory">
+          <option>Hardware</option><option>Software</option><option>Network</option><option>Account & Access</option><option>Other</option>
+        </select>
+      </div>
+      <div class="field"><label>Priority (override)</label>
+        <select id="fPriority">
+          <option>Low</option><option>Medium</option><option>High</option><option>Critical</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn-ghost" id="cancelNew">Cancel</button>
+      <button class="btn-primary" id="submitNew">Create ticket</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="detailOverlay">
+  <div class="modal" id="detailModal"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================= AUTH ============================= */
+const USERS = {
+  'agent@deskwise.com': { name:'Rahul Menon', role:'Support Agent', password:'demo123' },
+  'admin@deskwise.com': { name:'Priya Nair', role:'Helpdesk Admin', password:'demo123' },
+};
+let currentUser = null;
+
+document.getElementById('fillAgent').addEventListener('click', ()=>{
+  document.getElementById('loginEmail').value = 'agent@deskwise.com';
+  document.getElementById('loginPassword').value = 'demo123';
+});
+document.getElementById('fillAdmin').addEventListener('click', ()=>{
+  document.getElementById('loginEmail').value = 'admin@deskwise.com';
+  document.getElementById('loginPassword').value = 'demo123';
+});
+
+function showLoginError(msg){
+  const el = document.getElementById('loginError');
+  el.textContent = msg;
+  el.classList.add('show');
+}
+function hideLoginError(){
+  document.getElementById('loginError').classList.remove('show');
+}
+
+document.getElementById('loginBtn').addEventListener('click', attemptLogin);
+document.getElementById('loginPassword').addEventListener('keydown', e=>{ if(e.key==='Enter') attemptLogin(); });
+
+function attemptLogin(){
+  const email = document.getElementById('loginEmail').value.trim().toLowerCase();
+  const pass = document.getElementById('loginPassword').value;
+  hideLoginError();
+
+  if(!email || !pass){ showLoginError('Enter both email and password.'); return; }
+  const user = USERS[email];
+  if(!user || user.password !== pass){ showLoginError('Incorrect email or password. Try the demo credentials below.'); return; }
+
+  currentUser = { email, ...user };
+  document.getElementById('userChipName').textContent = user.name;
+  document.getElementById('userChipRole').textContent = user.role;
+  document.getElementById('loginScreen').classList.add('app-hidden');
+  document.getElementById('app').classList.remove('app-hidden');
+  render();
+}
+
+document.getElementById('logoutBtn').addEventListener('click', ()=>{
+  currentUser = null;
+  document.getElementById('loginEmail').value = '';
+  document.getElementById('loginPassword').value = '';
+  hideLoginError();
+  document.getElementById('app').classList.add('app-hidden');
+  document.getElementById('loginScreen').classList.remove('app-hidden');
+});
+
+/* ============================= TOAST ============================= */
+let toastTimer = null;
+function showToast(msg){
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=> el.classList.remove('show'), 2200);
+}
+
+/* ============================= TRIAGE ENGINE ============================= */
+const CATEGORY_RULES = [
+  { category:'Network',        keywords:['vpn','wifi','wi-fi','network','internet','connection','dns','router','offline'] },
+  { category:'Hardware',       keywords:['laptop','monitor','keyboard','mouse','printer','screen','battery','charger','device','hardware','flicker'] },
+  { category:'Account & Access', keywords:['password','login','log in','account','locked out','access denied','permission','mfa','2fa','reset'] },
+  { category:'Software',       keywords:['software','application','app','install','update','license','crash','bug','error','excel','outlook','teams'] },
+];
+const PRIORITY_RULES = [
+  { priority:'Critical', keywords:['down','outage','cannot work','can\'t work','blocked','urgent','asap','emergency','all users','production','server down','entire team'] },
+  { priority:'High',     keywords:['not working','broken','crash','frozen','failing','error','lost data'] },
+  { priority:'Medium',   keywords:['slow','lag','intermittent','sometimes','minor issue','occasionally'] },
+];
+
+function analyzeText(text){
+  const t = text.toLowerCase();
+  let category = 'Other', catHit = null;
+  for(const rule of CATEGORY_RULES){
+    const hit = rule.keywords.find(k=>t.includes(k));
+    if(hit){ category = rule.category; catHit = hit; break; }
+  }
+  let priority = 'Low', priHit = null;
+  for(const rule of PRIORITY_RULES){
+    const hit = rule.keywords.find(k=>t.includes(k));
+    if(hit){ priority = rule.priority; priHit = hit; break; }
+  }
+  return { category, priority, catHit, priHit };
+}
+function priClass(p){ return {Critical:'crit',High:'high',Medium:'medium',Low:'low'}[p] || 'low'; }
+
+/* ============================= DATA ============================= */
+let ticketSeq = 1;
+function nextId(){ return 'HD-' + String(ticketSeq++).padStart(4,'0'); }
+
+const AGENTS = ['Unassigned','Rahul Menon','Priya Nair','Sana Iqbal','Devraj Singh'];
+const STATUSES = ['Open','In Progress','Resolved','Closed'];
+const SLA_HOURS = 24;
+
+function seedTicket(title, desc, requester, status, hoursAgo, agent, phone){
+  const t = analyzeText(title + ' ' + desc);
+  const createdAt = Date.now() - hoursAgo*3600*1000;
+  return {
+    id: nextId(), title, description: desc, requester, phone: phone || '',
+    category: t.category, priority: t.priority,
+    status, assignee: agent || 'Unassigned',
+    createdAt, resolvedAt: (status==='Resolved'||status==='Closed') ? createdAt + (hoursAgo>4? 3*3600*1000 : 1.5*3600*1000) : null,
+    notes: []
+  };
+}
+
+let tickets = [
+  seedTicket('VPN keeps disconnecting', 'My VPN keeps disconnecting every 10 minutes, blocking my work on the production deployment.', 'Aditi Sharma', 'Open', 1, null, '98765 43210'),
+  seedTicket('Laptop screen flickering', 'Screen flickers randomly, sometimes goes black for a second.', 'Karan Patel', 'In Progress', 5, 'Rahul Menon', '91234 56780'),
+  seedTicket('Cannot log in to email', 'Getting access denied error when trying to log in to Outlook this morning.', 'Meera Iyer', 'Open', 26, null, '99887 66554'),
+  seedTicket('Excel crashes on open', 'Excel crashes immediately when opening any file, error code 0x8007.', 'Farhan Ali', 'In Progress', 3, 'Priya Nair', '90123 45678'),
+  seedTicket('Printer not working on 3rd floor', 'The shared printer on the 3rd floor is offline, whole team blocked.', 'Team - Finance', 'Open', 0.5, null, '92222 11100'),
+  seedTicket('Slow internet in conference room B', 'Internet is intermittent and slow during video calls, happens occasionally.', 'Devika Rao', 'Resolved', 30, 'Sana Iqbal', '93456 78901'),
+  seedTicket('Request software license for Figma', 'Need a license installed for the design team, not urgent.', 'Ibrahim Khan', 'Closed', 50, 'Devraj Singh', '94567 89012'),
+  seedTicket('Password reset needed', 'Locked out of my account after too many attempts.', 'Nisha Verma', 'Resolved', 8, 'Rahul Menon', '95678 90123'),
+];
+
+/* ============================= FILTER STATE ============================= */
+const state = { search:'', categories:new Set(), priorities:new Set() };
+const ALL_CATEGORIES = ['Hardware','Software','Network','Account & Access','Other'];
+const ALL_PRIORITIES = ['Critical','High','Medium','Low'];
+
+function buildFilterUI(){
+  const catBlock = document.getElementById('categoryFilterBlock');
+  ALL_CATEGORIES.forEach(c=>{
+    const row = document.createElement('label');
+    row.className='check-row';
+    row.innerHTML = `<input type="checkbox" data-cat="${c}"><span>${c}</span>`;
+    row.querySelector('input').addEventListener('change', e=>{
+      e.target.checked ? state.categories.add(c) : state.categories.delete(c);
+      render();
+    });
+    catBlock.appendChild(row);
+  });
+  const priBlock = document.getElementById('priorityFilterBlock');
+  ALL_PRIORITIES.forEach(p=>{
+    const row = document.createElement('label');
+    row.className='check-row';
+    row.innerHTML = `<span class="swatch" style="background:var(--${priClass(p)==='medium'?'med':priClass(p)})"></span><input type="checkbox" data-pri="${p}" style="display:none"><span>${p}</span>`;
+    row.addEventListener('click', ()=>{
+      const cb = row.querySelector('input');
+      cb.checked = !cb.checked;
+      cb.checked ? state.priorities.add(p) : state.priorities.delete(p);
+      row.style.fontWeight = cb.checked ? '700' : '400';
+      render();
+    });
+    priBlock.appendChild(row);
+  });
+}
+document.getElementById('searchInput').addEventListener('input', e=>{ state.search = e.target.value.toLowerCase(); render(); });
+document.getElementById('clearFilters').addEventListener('click', ()=>{
+  state.search=''; state.categories.clear(); state.priorities.clear();
+  document.getElementById('searchInput').value='';
+  document.querySelectorAll('.check-row input').forEach(cb=>cb.checked=false);
+  document.querySelectorAll('.check-row').forEach(r=>r.style.fontWeight='400');
+  render();
+});
+
+function passesFilter(t){
+  if(state.categories.size && !state.categories.has(t.category)) return false;
+  if(state.priorities.size && !state.priorities.has(t.priority)) return false;
+  if(state.search){
+    const s = state.search;
+    if(!(t.title.toLowerCase().includes(s) || t.requester.toLowerCase().includes(s) || t.id.toLowerCase().includes(s))) return false;
+  }
+  return true;
+}
+
+function timeAgo(ts){
+  const mins = Math.floor((Date.now()-ts)/60000);
+  if(mins < 60) return mins + 'm ago';
+  const hrs = Math.floor(mins/60);
+  if(hrs < 24) return hrs + 'h ago';
+  return Math.floor(hrs/24) + 'd ago';
+}
+function isSlaBreached(t){
+  if(t.status==='Resolved' || t.status==='Closed') return false;
+  return (Date.now() - t.createdAt) > SLA_HOURS*3600*1000;
+}
+const STATUS_PROGRESS = { 'Open':20, 'In Progress':60, 'Resolved':90, 'Closed':100 };
+function progressPct(t){ return STATUS_PROGRESS[t.status] ?? 0; }
+function validPhone(v){ return /^[0-9+\-\s()]{7,15}$/.test(v.trim()); }
+
+/* ============================= RENDER BOARD ============================= */
+const board = document.getElementById('board');
+
+function render(){
+  board.innerHTML = '';
+  STATUSES.forEach(status=>{
+    const list = tickets.filter(t=>t.status===status && passesFilter(t))
+      .sort((a,b)=> (ALL_PRIORITIES.indexOf(a.priority) - ALL_PRIORITIES.indexOf(b.priority)) || (b.createdAt-a.createdAt));
+
+    const col = document.createElement('div');
+    col.className = 'col';
+
+    const head = document.createElement('div');
+    head.className = 'col-head';
+    head.innerHTML = `<h3>${status}</h3><span class="col-count">${list.length}</span>`;
+    col.appendChild(head);
+
+    const drop = document.createElement('div');
+    drop.className = 'col-drop';
+    drop.dataset.status = status;
+
+    if(list.length === 0){
+      drop.innerHTML = `<div class="col-empty">No tickets</div>`;
+    } else {
+      list.forEach(t => drop.appendChild(renderTicketCard(t)));
+    }
+
+    drop.addEventListener('dragover', e=>{ e.preventDefault(); drop.classList.add('dragover'); });
+    drop.addEventListener('dragleave', ()=> drop.classList.remove('dragover'));
+    drop.addEventListener('drop', e=>{
+      e.preventDefault();
+      drop.classList.remove('dragover');
+      const id = e.dataTransfer.getData('text/plain');
+      moveTicket(id, status);
+    });
+
+    col.appendChild(drop);
+    board.appendChild(col);
+  });
+
+  updateKpis();
+  updateSlaCount();
+  updateOverallProgress();
+}
+
+function renderTicketCard(t){
+  const card = document.createElement('div');
+  card.className = 'ticket' + (isSlaBreached(t) ? ' sla-breach' : '');
+  card.draggable = true;
+  card.dataset.id = t.id;
+
+  card.innerHTML = `
+    <div class="tid">${t.id}</div>
+    <div class="ttitle">${escapeHtml(t.title)}</div>
+    <div class="tags">
+      <span class="tag cat">${t.category}</span>
+      <span class="tag ${priClass(t.priority)}">${t.priority}</span>
+    </div>
+    <div class="meta">
+      <span>${t.assignee}</span>
+      <span>${timeAgo(t.createdAt)}</span>
+    </div>
+    <div class="progress-wrap"><div class="progress-fill" style="width:${progressPct(t)}%;"></div></div>
+    <div class="progress-label"><span>${t.status}</span><span>${progressPct(t)}%</span></div>
+  `;
+
+  card.addEventListener('dragstart', e=>{
+    card.classList.add('dragging');
+    e.dataTransfer.setData('text/plain', t.id);
+  });
+  card.addEventListener('dragend', ()=> card.classList.remove('dragging'));
+  card.addEventListener('click', ()=> openDetail(t.id));
+
+  return card;
+}
+
+function escapeHtml(s){
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+
+function moveTicket(id, newStatus){
+  const t = tickets.find(x=>x.id===id);
+  if(!t || t.status===newStatus) return;
+  t.status = newStatus;
+  if((newStatus==='Resolved' || newStatus==='Closed') && !t.resolvedAt){
+    t.resolvedAt = Date.now();
+  }
+  if(newStatus==='Open' || newStatus==='In Progress'){
+    t.resolvedAt = null;
+  }
+  showToast(`${t.id} moved to ${newStatus}`);
+  render();
+}
+
+/* ============================= KPIs ============================= */
+function updateKpis(){
+  document.getElementById('kpiTotal').textContent = tickets.length;
+  document.getElementById('kpiOpen').textContent = tickets.filter(t=>t.status==='Open').length;
+  document.getElementById('kpiProgress').textContent = tickets.filter(t=>t.status==='In Progress').length;
+
+  const resolved = tickets.filter(t=>t.resolvedAt);
+  if(resolved.length){
+    const avgMs = resolved.reduce((sum,t)=> sum + (t.resolvedAt - t.createdAt), 0) / resolved.length;
+    const hrs = avgMs / 3600000;
+    document.getElementById('kpiAvgRes').textContent = hrs < 1 ? Math.round(hrs*60)+'m' : hrs.toFixed(1)+'h';
+  } else {
+    document.getElementById('kpiAvgRes').textContent = '—';
+  }
+}
+function updateSlaCount(){
+  document.getElementById('slaBreachCount').textContent = tickets.filter(isSlaBreached).length;
+}
+function updateOverallProgress(){
+  const total = tickets.length || 1;
+  const avgPct = tickets.reduce((sum,t)=> sum + progressPct(t), 0) / total;
+  const pct = Math.round(avgPct);
+  document.getElementById('overallPct').textContent = pct + '%';
+  document.getElementById('overallFill').style.width = pct + '%';
+}
+
+/* ============================= NEW TICKET MODAL ============================= */
+const newOverlay = document.getElementById('newOverlay');
+const fRequester = document.getElementById('fRequester');
+const fTitle = document.getElementById('fTitle');
+const fDesc = document.getElementById('fDesc');
+const fCategory = document.getElementById('fCategory');
+const fPriority = document.getElementById('fPriority');
+const triageBox = document.getElementById('triageBox');
+const triageText = document.getElementById('triageText');
+const triageChips = document.getElementById('triageChips');
+
+const fPhone = document.getElementById('fPhone');
+document.getElementById('newTicketBtn').addEventListener('click', ()=>{
+  fRequester.value=''; fPhone.value=''; fTitle.value=''; fDesc.value='';
+  fCategory.value='Other'; fPriority.value='Low';
+  triageBox.classList.remove('show');
+  newOverlay.classList.add('show');
+  fRequester.focus();
+});
+document.getElementById('cancelNew').addEventListener('click', ()=> newOverlay.classList.remove('show'));
+newOverlay.addEventListener('click', e=>{ if(e.target===newOverlay) newOverlay.classList.remove('show'); });
+
+function runTriagePreview(){
+  const combined = (fTitle.value + ' ' + fDesc.value).trim();
+  if(!combined){
+    triageBox.classList.remove('show');
+    return;
+  }
+  const { category, priority, catHit, priHit } = analyzeText(combined);
+  triageBox.classList.add('show');
+  triageText.textContent = 'Based on your wording, DeskWise suggests:';
+  triageChips.innerHTML = `
+    <span class="tag cat">${category}</span>
+    <span class="tag ${priClass(priority)}">${priority} priority</span>
+  `;
+  fCategory.value = category;
+  fPriority.value = priority;
+}
+fTitle.addEventListener('input', runTriagePreview);
+fDesc.addEventListener('input', runTriagePreview);
+
+document.getElementById('submitNew').addEventListener('click', ()=>{
+  const requester = fRequester.value.trim();
+  const phone = fPhone.value.trim();
+  const title = fTitle.value.trim();
+  const desc = fDesc.value.trim();
+
+  if(!requester || !title || !desc){
+    showToast('Fill in requester, title and description.');
+    return;
+  }
+  if(phone && !validPhone(phone)){
+    showToast('Enter a valid phone number.');
+    return;
+  }
+
+  const t = {
+    id: nextId(), title, description: desc, requester, phone,
+    category: fCategory.value, priority: fPriority.value,
+    status: 'Open', assignee: 'Unassigned',
+    createdAt: Date.now(), resolvedAt: null, notes: []
+  };
+  tickets.unshift(t);
+  newOverlay.classList.remove('show');
+  showToast(`${t.id} created`);
+  render();
+});
+
+/* ============================= DETAIL MODAL ============================= */
+const detailOverlay = document.getElementById('detailOverlay');
+const detailModal = document.getElementById('detailModal');
+let activeTicketId = null;
+
+function openDetail(id){
+  activeTicketId = id;
+  renderDetail();
+  detailOverlay.classList.add('show');
+}
+detailOverlay.addEventListener('click', e=>{ if(e.target===detailOverlay) detailOverlay.classList.remove('show'); });
+
+function renderDetail(){
+  const t = tickets.find(x=>x.id===activeTicketId);
+  if(!t){ detailOverlay.classList.remove('show'); return; }
+
+  const statusOptions = STATUSES.map(s=>`<option ${s===t.status?'selected':''}>${s}</option>`).join('');
+  const agentOptions = AGENTS.map(a=>`<option ${a===t.assignee?'selected':''}>${a}</option>`).join('');
+  const breached = isSlaBreached(t);
+
+  detailModal.innerHTML = `
+    <div class="row-detail">
+      <div>
+        <div class="tid">${t.id}</div>
+        <h2 style="margin-top:4px;">${escapeHtml(t.title)}</h2>
+      </div>
+      ${breached ? '<span class="sla-flag">SLA breached</span>' : ''}
+    </div>
+    <div class="sub">Requested by ${escapeHtml(t.requester)}${t.phone ? ' · 📞 ' + escapeHtml(t.phone) : ''} · ${timeAgo(t.createdAt)}</div>
+
+    <div class="tags" style="margin:12px 0;">
+      <span class="tag cat">${t.category}</span>
+      <span class="tag ${priClass(t.priority)}">${t.priority}</span>
+    </div>
+
+    <div class="progress-wrap"><div class="progress-fill" style="width:${progressPct(t)}%;"></div></div>
+    <div class="progress-label" style="margin-bottom:14px;"><span>${t.status}</span><span>${progressPct(t)}% complete</span></div>
+
+    <div class="desc-box">${escapeHtml(t.description)}</div>
+
+    <div class="row2">
+      <div class="field"><label>Status</label><select id="dStatus">${statusOptions}</select></div>
+      <div class="field"><label>Assignee</label><select id="dAssignee">${agentOptions}</select></div>
+    </div>
+
+    <div class="notes">
+      <label style="display:block;font-size:12px;font-weight:600;margin-bottom:8px;">Internal notes</label>
+      ${t.notes.map(n=>`
+        <div class="note">
+          <span class="who">${escapeHtml(n.author)}</span><span class="when">${timeAgo(n.at)}</span>
+          <div style="margin-top:4px;">${escapeHtml(n.text)}</div>
+        </div>
+      `).join('') || '<div style="font-size:12.5px;color:var(--text-dim);margin-bottom:8px;">No notes yet.</div>'}
+      <textarea id="noteInput" rows="2" placeholder="Add an internal note…"></textarea>
+      <button class="btn-ghost" id="addNoteBtn" style="width:100%;">Add note</button>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn-danger" id="deleteTicketBtn">Delete ticket</button>
+      <button class="btn-ghost" id="closeDetailBtn">Close</button>
+    </div>
+  `;
+
+  document.getElementById('dStatus').addEventListener('change', e=>{
+    moveTicket(t.id, e.target.value);
+    renderDetail();
+  });
+  document.getElementById('dAssignee').addEventListener('change', e=>{
+    t.assignee = e.target.value;
+    showToast(`${t.id} assigned to ${t.assignee}`);
+    render();
+  });
+  document.getElementById('addNoteBtn').addEventListener('click', ()=>{
+    const val = document.getElementById('noteInput').value.trim();
+    if(!val) return;
+    t.notes.push({ author: currentUser ? currentUser.name : 'Agent', text: val, at: Date.now() });
+    showToast('Note added');
+    renderDetail();
+  });
+  document.getElementById('deleteTicketBtn').addEventListener('click', ()=>{
+    tickets = tickets.filter(x=>x.id!==t.id);
+    detailOverlay.classList.remove('show');
+    showToast(`${t.id} deleted`);
+    render();
+  });
+  document.getElementById('closeDetailBtn').addEventListener('click', ()=> detailOverlay.classList.remove('show'));
+}
+
+/* ============================= INIT ============================= */
+buildFilterUI();
+setInterval(()=>{ if(currentUser) render(); }, 60000); // keep "time ago" / SLA fresh
+</script>
+</body>
+</html>
